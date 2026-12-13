@@ -297,11 +297,8 @@ def _evaluate(frame, outcome, target, config, locked):
     )
 
 
-def run_theory(
-    df: pd.DataFrame, spec: StudySpec, config: TheoryConfig | None = None
-) -> dict:
-    """Learn one two-group hypothesis with independent development and test entities."""
-    config = config or TheoryConfig()
+def _prepare(df, spec, config):
+    """Shared cohort, validation plan and eligible baseline inputs for either search."""
     if df.columns.has_duplicates or spec.time_column == spec.id_column:
         raise ValueError(
             "Require distinct columns for each field, including ID and time."
@@ -364,14 +361,6 @@ def run_theory(
     if not names:
         raise ValueError("No usable numeric baseline predictors.")
     target = lagged.target_columns[outcome]
-    try:
-        with np.errstate(over="raise", invalid="raise"):
-            sample = _sample(dev, outcome, target, arm)
-            search = _search(dev, names, sample, plan.inner, config)
-            locked = _lock(dev, sample, search, config)
-            check = _evaluate(holdout, outcome, target, config, locked)
-    except (FloatingPointError, OverflowError) as exc:
-        raise ValueError("Numeric overflow. Rescale inputs.") from exc
     design = (
         "prediction"
         if arm is None
@@ -381,10 +370,8 @@ def run_theory(
     plan.audit["index_scope"]["outer"] = (
         "positions in the time-sorted first-transition cohort"
     )
-    result = {
+    metadata = {
         "estimand": "mean_change_arm_1_minus_0" if arm else "mean_followup",
-        "schema_version": "theory-1",
-        "status": check["status"],
         "design": design,
         "config": {**asdict(config), "outcome": outcome},
         "emergence_evidence_status": "not_assessed",
@@ -396,10 +383,33 @@ def run_theory(
             "selection": "first baseline and lagged observation per entity",
         },
         "validation": plan.to_dict(),
-        "search": search,
-        "locked_rule": locked,
-        "holdout": check,
     }
+    return dev, holdout, names, outcome, target, plan.inner, metadata
+
+
+def run_theory(
+    df: pd.DataFrame, spec: StudySpec, config: TheoryConfig | None = None
+) -> dict:
+    """Learn one two-group hypothesis with independent development and test entities."""
+    config = config or TheoryConfig()
+    dev, holdout, names, outcome, target, splits, result = _prepare(df, spec, config)
+    try:
+        with np.errstate(over="raise", invalid="raise"):
+            sample = _sample(dev, outcome, target, config.intervention)
+            search = _search(dev, names, sample, splits, config)
+            locked = _lock(dev, sample, search, config)
+            check = _evaluate(holdout, outcome, target, config, locked)
+    except (FloatingPointError, OverflowError) as exc:
+        raise ValueError("Numeric overflow. Rescale inputs.") from exc
+    result.update(
+        {
+            "schema_version": "theory-1",
+            "status": check["status"],
+            "search": search,
+            "locked_rule": locked,
+            "holdout": check,
+        }
+    )
     result["narrative"] = render_theory(result)
     return result
 

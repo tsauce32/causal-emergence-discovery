@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from causal_emergence_discovery.discovery import DiscoveryConfig, run_discovery
+from causal_emergence_discovery.joint import run_joint
 from causal_emergence_discovery.panel import load_panel_csv, validate_panel
 from causal_emergence_discovery.spec import StudySpec, load_spec
 from causal_emergence_discovery.theory import TheoryConfig, run_theory
@@ -70,7 +71,14 @@ def theorize_command(args: argparse.Namespace) -> int:
             "outcomes": [args.outcome],
             "interventions": [args.intervention] if args.intervention else [],
         })
-    result = run_theory(load_panel_csv(args.csv, spec), spec, config)
+    if args.joint_width is not None and not args.joint:
+        raise ValueError("--joint-width requires --joint.")
+    df = load_panel_csv(args.csv, spec)
+    if args.joint:
+        width = args.joint_width if args.joint_width is not None else 80
+        result = run_joint(df, spec, config, width=width)
+    else:
+        result = run_theory(df, spec, config)
     payload = json.dumps(result, indent=2, allow_nan=False)
     if args.output:
         destination = Path(args.output)
@@ -113,7 +121,7 @@ def build_parser() -> argparse.ArgumentParser:
     discover_parser.add_argument("--output", help="Write the full JSON result to a file.")
     discover_parser.set_defaults(func=discover_command)
 
-    theory = subparsers.add_parser("theorize", help="Find one baseline rule and test it on new entities.")
+    theory = subparsers.add_parser("theorize", help="Find baseline rules and test them on new entities.")
     theory.add_argument("csv")
     theory.add_argument("spec", nargs="?", help="Study JSON. Alternatively set ID, time and outcome below.")
     theory.add_argument("--id-column")
@@ -122,6 +130,10 @@ def build_parser() -> argparse.ArgumentParser:
     theory.add_argument("--intervention", help="Compare changes by binary assignment instead of predicting levels.")
     theory.add_argument("--randomized", action="store_true",
                         help="Declare individual randomization with pre-treatment baseline inputs.")
+    theory.add_argument("--joint", action="store_true",
+                        help="Search two binary rules together and check rival explanations.")
+    theory.add_argument("--joint-width", type=int,
+                        help="Maximum shortlisted splits for --joint (2 to 256, default 80).")
     theory.add_argument("--univariate", action="store_true", help="Disable pairwise expressions.")
     theory.add_argument("--max-expressions", type=int, default=1024)
     theory.add_argument("--min-cell", type=int, default=20, help="Minimum entities per group and arm.")

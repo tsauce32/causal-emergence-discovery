@@ -1,6 +1,7 @@
 """Tools for discovering macro-causal structure in longitudinal tables."""
 
 from causal_emergence_discovery.discovery import DiscoveryConfig, run_discovery
+from causal_emergence_discovery.joint import run_joint
 from causal_emergence_discovery.macro import MacroRefitTopologyError
 from causal_emergence_discovery.panel import (
     LaggedDataset,
@@ -47,6 +48,7 @@ __all__ = [
     "build_validation_plan",
     "load_spec",
     "run_discovery",
+    "run_joint",
     "run_theory",
     "validate_panel",
 ]

@@ -12,6 +12,27 @@ from arbitrary observational data. Its ranking score is a heuristic preference
 over candidate representations. Predictive R² comparisons are descriptive and
 are not causal effects or formal causal-emergence evidence.
 
+## Discover two conditions together
+
+`ced theorize --joint` learns two binary macrovariables, checks both temporal
+directions between them and compares six explanations on a reserved cohort.
+It can recover a pair whose members have no signal on their own.
+
+```bash
+python -m pip install -e .
+python examples/generate_joint_panel.py joint-demo
+ced theorize joint-demo/panel.csv joint-demo/study.json --joint --intervention assigned --randomized --output joint.json
+```
+
+In the simulated example the overall estimated assignment effect is −0.17
+points. It rises to +4.30 where both conditions hold. The interaction is
++3.56 points, which contradicts a purely additive account. The two measured
+conditions were not randomized. Their temporal association does not establish
+which one causes the other.
+
+See the [joint search guide](docs/joint.md) for the four groups, competing
+predictions, assumptions, controls and one false positive in the simulations.
+
 ## From a panel to one testable hypothesis
 
 Use `ced theorize` to search for a short baseline rule, freeze it and check
