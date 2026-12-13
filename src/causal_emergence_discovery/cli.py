@@ -9,7 +9,8 @@ from pathlib import Path
 
 from causal_emergence_discovery.discovery import DiscoveryConfig, run_discovery
 from causal_emergence_discovery.panel import load_panel_csv, validate_panel
-from causal_emergence_discovery.spec import load_spec
+from causal_emergence_discovery.spec import StudySpec, load_spec
+from causal_emergence_discovery.theory import TheoryConfig, run_theory
 
 
 def validate_command(args: argparse.Namespace) -> int:
@@ -50,6 +51,36 @@ def discover_command(args: argparse.Namespace) -> int:
     return 0
 
 
+def theorize_command(args: argparse.Namespace) -> int:
+    config = TheoryConfig(
+        outcome=args.outcome, intervention=args.intervention, randomized=args.randomized,
+        lag=args.lag, folds=args.folds, holdout_fraction=args.holdout_fraction,
+        seed=args.seed, min_cell=args.min_cell, min_contrast=args.min_contrast,
+        max_expressions=args.max_expressions, pairwise=not args.univariate,
+    )
+    if args.spec:
+        if args.id_column or args.time_column:
+            raise ValueError("Choose the ID and time columns in the supplied study spec.")
+        spec = load_spec(args.spec)
+    else:
+        if not (args.id_column and args.time_column and args.outcome):
+            raise ValueError("Supply a study spec or --id-column, --time-column and --outcome.")
+        spec = StudySpec.from_dict({
+            "dataset": {"id_column": args.id_column, "time_column": args.time_column},
+            "outcomes": [args.outcome],
+            "interventions": [args.intervention] if args.intervention else [],
+        })
+    result = run_theory(load_panel_csv(args.csv, spec), spec, config)
+    payload = json.dumps(result, indent=2, allow_nan=False)
+    if args.output:
+        destination = Path(args.output)
+        if any(destination.resolve() == Path(p).resolve() for p in (args.csv, args.spec) if p):
+            raise ValueError("Choose an output path distinct from the inputs.")
+        destination.write_text(payload + "\n", encoding="utf-8")
+    print(payload if args.json else result["narrative"])
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="ced",
@@ -81,6 +112,27 @@ def build_parser() -> argparse.ArgumentParser:
     discover_parser.add_argument("--json", action="store_true", help="Print the full JSON result.")
     discover_parser.add_argument("--output", help="Write the full JSON result to a file.")
     discover_parser.set_defaults(func=discover_command)
+
+    theory = subparsers.add_parser("theorize", help="Find one baseline rule and test it on new entities.")
+    theory.add_argument("csv")
+    theory.add_argument("spec", nargs="?", help="Study JSON. Alternatively set ID, time and outcome below.")
+    theory.add_argument("--id-column")
+    theory.add_argument("--time-column")
+    theory.add_argument("--outcome")
+    theory.add_argument("--intervention", help="Compare changes by binary assignment instead of predicting levels.")
+    theory.add_argument("--randomized", action="store_true",
+                        help="Declare individual randomization with pre-treatment baseline inputs.")
+    theory.add_argument("--univariate", action="store_true", help="Disable pairwise expressions.")
+    theory.add_argument("--max-expressions", type=int, default=1024)
+    theory.add_argument("--min-cell", type=int, default=20, help="Minimum entities per group and arm.")
+    theory.add_argument("--min-contrast", type=float, default=0.0, help="Required margin in outcome units.")
+    theory.add_argument("--lag", type=int, default=1, help="Follow-up in observations from baseline.")
+    theory.add_argument("--folds", type=int, default=3)
+    theory.add_argument("--holdout-fraction", type=float, default=0.25)
+    theory.add_argument("--seed", type=int, default=17)
+    theory.add_argument("--json", action="store_true", help="Print the evidence report as JSON.")
+    theory.add_argument("--output", help="Write the evidence report as JSON.")
+    theory.set_defaults(func=theorize_command)
     return parser
 
 

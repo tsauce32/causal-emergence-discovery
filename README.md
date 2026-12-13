@@ -12,6 +12,38 @@ from arbitrary observational data. Its ranking score is a heuristic preference
 over candidate representations. Predictive R² comparisons are descriptive and
 are not causal effects or formal causal-emergence evidence.
 
+## From a panel to one testable hypothesis
+
+Use `ced theorize` to search for a short baseline rule, freeze it and check
+its prediction on separate entities. The command prints a narrative and can
+save a JSON evidence report. The existing `ced discover` workflow is unchanged.
+
+Try a simulated randomized study from this checkout.
+
+```bash
+python -m pip install -e .
+python examples/generate_theory_panel.py demo
+ced theorize demo/panel.csv demo/study.json --intervention assigned --randomized --output evidence.json
+```
+
+In the seeded demo the overall difference in score change is close to zero.
+Where demand exceeds capacity the estimated assignment effect is +2.03
+points. Elsewhere it is −2.06. The demo plants this pattern in the data.
+
+For your own observational CSV, supply column names or a study spec.
+Omit `--intervention` to search for differences in follow-up levels.
+Use `--randomized` only for known individual randomization with eligible
+pre-treatment measurements. A binary column alone cannot establish this.
+
+```bash
+ced theorize panel.csv --id-column entity --time-column time --outcome score --intervention assigned
+```
+
+This experiment uses one baseline and one follow-up per entity. It searches
+for subgroup contrasts. It cannot establish a mechanism or a CE 2.0 result.
+See [theory discovery](docs/theorize.md) for assumptions, validation, controls
+and the Python API.
+
 ## Input Shape
 
 The MVP expects one CSV row per entity-time observation:
