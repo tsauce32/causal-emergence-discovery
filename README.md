@@ -23,6 +23,10 @@ python -m benchmarks.hard_panel.generate construct-demo
 ced constructs construct-demo/inputs/panel.csv construct-demo/inputs/study.json --output groups.json --scores scores.csv
 ```
 
+Add [`--graph`](docs/graph.md) to screen directed one-wave links on a balanced
+panel with at least four waves. A delayed common cause can mimic a direct link.
+The guide includes the positive and negative controls and failure cases.
+
 ## Discover two conditions together
 
 `ced theorize --joint` learns two binary macrovariables, checks both temporal

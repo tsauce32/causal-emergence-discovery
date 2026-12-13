@@ -9,6 +9,7 @@ from pathlib import Path
 
 from causal_emergence_discovery.constructs import discover_constructs, score_constructs
 from causal_emergence_discovery.discovery import DiscoveryConfig, run_discovery
+from causal_emergence_discovery.graph import discover_graph
 from causal_emergence_discovery.joint import run_joint
 from causal_emergence_discovery.panel import load_panel_csv, validate_panel
 from causal_emergence_discovery.spec import StudySpec, load_spec
@@ -96,7 +97,7 @@ def constructs_command(args: argparse.Namespace) -> int:
     paths = [Path(p).resolve() for p in (args.csv, args.spec, args.output, args.scores) if p]
     if len(set(paths)) != len(paths):
         raise ValueError("Choose distinct input and output paths.")
-    result = discover_constructs(df, spec)
+    result = discover_graph(df, spec) if args.graph else discover_constructs(df, spec)
     payload = json.dumps(result, indent=2, allow_nan=False)
     if args.scores:
         score_constructs(df, result).to_csv(args.scores, index=False)
@@ -167,6 +168,7 @@ def build_parser() -> argparse.ArgumentParser:
     constructs.add_argument("spec")
     constructs.add_argument("--output", help="Write groups and frozen scoring weights as JSON.")
     constructs.add_argument("--scores", help="Write scores for each entity and wave as CSV.")
+    constructs.add_argument("--graph", action="store_true", help="Screen one-wave links on balanced panels.")
     constructs.add_argument("--json", action="store_true")
     constructs.set_defaults(func=constructs_command)
     return parser

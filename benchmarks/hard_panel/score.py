@@ -107,6 +107,13 @@ def score_structure(truth: dict, submission: dict) -> dict[str, Any]:
         if s in best_mapping and t in best_mapping
     }
     edge_scores = _prf(len(mapped_edges & true_edges), len(pred_edges), len(true_edges))
+    if "graph" in submission and submission["graph"].get("status") != "assessed":
+        return {
+            "membership": membership,
+            "edges": None,
+            "graph_status": submission["graph"].get("status"),
+            "reason": "Full graph scoring requires assessment of all sources.",
+        }
     return {"membership": membership, "edges": edge_scores}
 
 
