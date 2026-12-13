@@ -41,7 +41,7 @@ def _panel(df, spec):
     return data.sort_values([entity, time]).reset_index(drop=True), len(waves)
 
 
-def _views(data, spec, fit, waves):
+def _views(data, spec, fit, waves, *, reference=None):
     # Alternate strong and weak items across two disjoint proxy sets.
     views = []
     for side in (0, 1):
@@ -49,10 +49,11 @@ def _views(data, spec, fit, waves):
         for name, members in fit["groups"].items():
             weights = np.array(fit["models"][name]["weights"])
             raw = data[members].to_numpy(dtype=float)
-            strength = abs(weights) * raw[::waves].std(axis=0)
+            baseline = raw[::waves] if reference is None else reference[members].to_numpy(dtype=float)
+            strength = abs(weights) * baseline.std(axis=0)
             take = np.argsort(-strength, kind="stable")[side::2]
             cols.append(raw[:, take] @ weights[take])
-        scores = pd.DataFrame(np.column_stack(cols))
+        scores = pd.DataFrame(np.column_stack(cols), index=data.index)
         strata = [data[e] for e in [spec.time_column, *spec.environment_columns()]]
         centered = scores - scores.groupby(strata, observed=True).transform("mean")
         arr = centered.to_numpy().reshape(-1, waves, len(cols))

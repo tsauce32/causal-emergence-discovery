@@ -27,6 +27,14 @@ Add [`--graph`](docs/graph.md) to screen directed one-wave links on a balanced
 panel with at least four waves. A delayed common cause can mimic a direct link.
 The guide includes the positive and negative controls and failure cases.
 
+Use [`--graph --falsify`](docs/falsification.md) to compare four competing
+forecasts for each linked pair. The report separates held-out prediction,
+sign replication and the possibility of a delayed common cause.
+
+```bash
+ced constructs construct-demo/inputs/panel.csv construct-demo/inputs/study.json --graph --falsify --validation construct-demo/key/trial.csv --output theories.json
+```
+
 ## Discover two conditions together
 
 `ced theorize --joint` learns two binary macrovariables, checks both temporal

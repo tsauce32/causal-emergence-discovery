@@ -2,6 +2,7 @@
 
 from causal_emergence_discovery.constructs import discover_constructs, score_constructs
 from causal_emergence_discovery.discovery import DiscoveryConfig, run_discovery
+from causal_emergence_discovery.falsification import falsify_graph
 from causal_emergence_discovery.graph import discover_graph
 from causal_emergence_discovery.joint import run_joint
 from causal_emergence_discovery.macro import MacroRefitTopologyError
@@ -50,6 +51,7 @@ __all__ = [
     "build_validation_plan",
     "discover_constructs",
     "discover_graph",
+    "falsify_graph",
     "score_constructs",
     "load_spec",
     "run_discovery",
