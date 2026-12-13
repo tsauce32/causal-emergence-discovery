@@ -33,6 +33,16 @@ which one causes the other.
 See the [joint search guide](docs/joint.md) for the four groups, competing
 predictions, assumptions, controls and one false positive in the simulations.
 
+## Test discovery on a harder panel
+
+The [five-construct benchmark](benchmarks/hard_panel/README.md) generates
+200 noisy measurements across four sites and four waves. It scores construct
+membership, directed relationships and predicted treatment effects separately.
+
+```bash
+python -m benchmarks.hard_panel.generate challenge --seed 42
+```
+
 ## From a panel to one testable hypothesis
 
 Use `ced theorize` to search for a short baseline rule, freeze it and check
