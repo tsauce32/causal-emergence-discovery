@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 
+from causal_emergence_discovery.constructs import discover_constructs, score_constructs
 from causal_emergence_discovery.discovery import DiscoveryConfig, run_discovery
 from causal_emergence_discovery.joint import run_joint
 from causal_emergence_discovery.panel import load_panel_csv, validate_panel
@@ -89,6 +90,22 @@ def theorize_command(args: argparse.Namespace) -> int:
     return 0
 
 
+def constructs_command(args: argparse.Namespace) -> int:
+    spec = load_spec(args.spec)
+    df = load_panel_csv(args.csv, spec)
+    paths = [Path(p).resolve() for p in (args.csv, args.spec, args.output, args.scores) if p]
+    if len(set(paths)) != len(paths):
+        raise ValueError("Choose distinct input and output paths.")
+    result = discover_constructs(df, spec)
+    payload = json.dumps(result, indent=2, allow_nan=False)
+    if args.scores:
+        score_constructs(df, result).to_csv(args.scores, index=False)
+    if args.output:
+        Path(args.output).write_text(payload + "\n", encoding="utf-8")
+    print(payload if args.json else result["narrative"])
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="ced",
@@ -145,6 +162,13 @@ def build_parser() -> argparse.ArgumentParser:
     theory.add_argument("--json", action="store_true", help="Print the evidence report as JSON.")
     theory.add_argument("--output", help="Write the evidence report as JSON.")
     theory.set_defaults(func=theorize_command)
+    constructs = subparsers.add_parser("constructs", help="Find groups of numeric measurements.")
+    constructs.add_argument("csv")
+    constructs.add_argument("spec")
+    constructs.add_argument("--output", help="Write groups and frozen scoring weights as JSON.")
+    constructs.add_argument("--scores", help="Write scores for each entity and wave as CSV.")
+    constructs.add_argument("--json", action="store_true")
+    constructs.set_defaults(func=constructs_command)
     return parser
 
 

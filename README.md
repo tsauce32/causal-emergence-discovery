@@ -12,6 +12,17 @@ from arbitrary observational data. Its ranking score is a heuristic preference
 over candidate representations. Predictive R² comparisons are descriptive and
 are not causal effects or formal causal-emergence evidence.
 
+## Discover constructs from measurements
+
+[Group numeric indicators](docs/constructs.md) without specifying the number
+of groups. Save the fitted weights and score each entity at every wave.
+
+```bash
+python -m pip install -e .
+python -m benchmarks.hard_panel.generate construct-demo
+ced constructs construct-demo/inputs/panel.csv construct-demo/inputs/study.json --output groups.json --scores scores.csv
+```
+
 ## Discover two conditions together
 
 `ced theorize --joint` learns two binary macrovariables, checks both temporal
